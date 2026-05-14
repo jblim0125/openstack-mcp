@@ -1,0 +1,3 @@
+# 모든 텍스트 파일은 저장소·작업트리 모두 LF 로 통일.
+# Windows 사용자의 core.autocrlf 설정보다 .gitattributes 가 우선한다.
+* text=auto eol=lf
