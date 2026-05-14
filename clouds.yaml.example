@@ -1,0 +1,19 @@
+# 사내 서버 /opt/openstack-mcp/clouds.yaml 로 복사 후 권한 600 설정.
+# 컨테이너에는 :ro 로 마운트됩니다.
+
+clouds:
+  mycloud:                                # OS_CLOUD 값과 일치시킬 것
+    auth:
+      auth_url: https://keystone.internal.example.com:5000/v3
+      username: CHANGE_ME
+      password: CHANGE_ME                 # 평문 저장 — 파일권한 600 필수
+      project_name: CHANGE_ME
+      user_domain_name: Default
+      project_domain_name: Default
+    region_name: RegionOne
+    interface: public                     # internal / admin 가능
+    identity_api_version: 3
+
+    # --- 사설 CA TLS 인 경우만 ---
+    # cacert: /cfg/ca-bundle.pem
+    # verify: true                        # false 는 금지 (MITM 우회 위험)

@@ -1,0 +1,134 @@
+# OpenStack MCP — single multi-doc manifest
+# 적용:  kubectl apply -f k8s/openstack-mcp.yaml -n <your-namespace>
+#
+# 전제: 이미지 repo.iris.tools/dev/openstack-mcp:latest 는
+#       mcp-proxy 가 :8080/sse 로 listen 하도록 빌드되어 있다 (Dockerfile 참조).
+# 접근: 외부 노출 없이 ClusterIP. 로컬 Mac 에서는 kubectl port-forward 로 붙는다.
+#       (외부 노출이 필요하면 Service type 을 LoadBalancer 로 바꾸거나 Ingress 추가)
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: openstack-mcp-clouds
+  labels:
+    app.kubernetes.io/name: openstack-mcp
+type: Opaque
+stringData:
+  # CHANGE_ME 값들을 실제 사내 OpenStack 인증 정보로 교체.
+  # kubectl 로 적용하면 평문은 etcd 에 base64 로만 저장되므로,
+  # 가능하면 sealed-secrets / external-secrets 로 옮기는 것을 권장.
+  clouds.yaml: |
+    clouds:
+      openstack:
+        auth:
+          auth_url: http://192.168.103.10:5000/v3
+          username: admin
+          password: MOBIGEN_PASS
+          project_name: admin
+          user_domain_name: default
+          project_domain_name: default
+        region_name: RegionOne          # 환경변수에 OS_REGION_NAME 없어 표준 디폴트 가정
+        interface: public
+        identity_api_version: 3
+        # auth_url 이 http 라 cacert/verify 라인은 불필요 (TLS 없음)
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: openstack-mcp-config
+  labels:
+    app.kubernetes.io/name: openstack-mcp
+data:
+  # 코드가 실제로 보는 환경변수 (config.py 기준):
+  #   TRANSPORT     → stdio | sse | streamable-http  (디폴트 stdio)
+  #   CLOUD_NAME    → clouds.yaml 의 클라우드 키 (디폴트 "openstack")
+  #   DEBUG_MODE    → openstacksdk 디버그 로깅 (디폴트 true → 노이즈)
+  # openstacksdk 가 추가로 보는 표준 변수:
+  #   OS_CLIENT_CONFIG_FILE → clouds.yaml 위치
+  TRANSPORT: sse
+  DEBUG_MODE: "false"
+  OS_CLIENT_CONFIG_FILE: /cfg/clouds.yaml
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: openstack-mcp
+  labels:
+    app.kubernetes.io/name: openstack-mcp
+spec:
+  replicas: 1                       # stdio MCP + SSE wrapper 특성상 1 고정
+  strategy:
+    type: Recreate                  # 세션 중 롤링 업데이트로 잘리지 않게
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: openstack-mcp
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: openstack-mcp
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: mcp
+          image: repo.iris.tools/dev/openstack-mcp:latest
+          imagePullPolicy: Always
+          ports:
+            - name: sse
+              containerPort: 8080
+              protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: openstack-mcp-config
+          volumeMounts:
+            - name: clouds
+              mountPath: /cfg
+              readOnly: true
+          readinessProbe:
+            tcpSocket:
+              port: sse
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: sse
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: false   # mcp-proxy/openstacksdk 가 임시파일 씀
+            capabilities:
+              drop: ["ALL"]
+      volumes:
+        - name: clouds
+          secret:
+            secretName: openstack-mcp-clouds
+            defaultMode: 0444
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: openstack-mcp
+  labels:
+    app.kubernetes.io/name: openstack-mcp
+spec:
+  type: NodePort
+  selector:
+    app.kubernetes.io/name: openstack-mcp
+  ports:
+    - name: sse
+      port: 8080
+      targetPort: sse
+      protocol: TCP
+      nodePort: 31362

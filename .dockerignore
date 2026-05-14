@@ -1,0 +1,16 @@
+# 빌드 컨텍스트에서 제외 — 이미지 사이즈/캐시 효율
+src/.git
+src/.github
+src/.pre-commit-config.yaml
+src/.python-version
+src/tests
+src/uv.lock
+src/CONTRIBUTING.rst
+src/README.md
+src/requirements-dev.txt
+
+# K8s manifest 와 예시 파일은 이미지에 안 들어가야 함
+k8s/
+clouds.yaml.example
+clouds.yaml
+*.bak

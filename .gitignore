@@ -1,0 +1,106 @@
+# =====================================================================
+# Python (src/ 하위는 setuptools 기반 패키지)
+# =====================================================================
+
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Distribution / packaging
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# setuptools-scm 이 자동 생성하는 버전 파일
+# (pyproject.toml [tool.setuptools_scm] write_to 참고)
+src/src/*/_version.py
+
+# PyInstaller
+*.manifest
+*.spec
+
+# Installer logs
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Unit test / coverage reports
+htmlcov/
+.tox/
+.nox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+*.py,cover
+.hypothesis/
+.pytest_cache/
+cover/
+
+# Environments
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Type checkers / linters
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.pyre/
+.pytype/
+.ruff_cache/
+
+# =====================================================================
+# IDE / Editor
+# =====================================================================
+.idea/
+.vscode/
+
+# =====================================================================
+# macOS
+# =====================================================================
+.DS_Store
+
+# =====================================================================
+# OpenStack credentials
+# 실제 자격증명 파일은 절대 커밋하지 않음. *.example 은 템플릿이라 커밋.
+# =====================================================================
+clouds.yaml
+!clouds.yaml.example
+
+# =====================================================================
+# 백업 / 임시 파일
+# =====================================================================
+*.bak
+*.swp
+*.swo
+*~
+
+# =====================================================================
+# 의도적으로 ignore 하지 않는 것 (메모용 — 실제 효력 없음)
+# - k8s/*.yaml : 현재는 평문 Secret 을 포함하지만 운영상 커밋이 필요.
+#   추후 SealedSecret/ExternalSecret 으로 교체 예정.
+# - uv.lock / requirements.txt : 재현성 위해 커밋 유지.
+# =====================================================================
